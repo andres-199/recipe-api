@@ -1,74 +1,121 @@
-# Express Recipes Filter
+# 🍳 API de Lista de Compras para Recetas
 
-The request to the route `/recipes/shopping-list?ids` returns a list of all the aggregated ingredients contained in the matching IDs. The query parameter that can be used to set the recipe id is:
+API REST con Express.js que agrega ingredientes de múltiples recetas para generar una lista de ingredientes automática.
 
-- `ids:` A comma-separated list of IDs for which the ingredients have to be aggregated. [STRING]
+## 🎯 ¿Qué hace?
 
-_Note: The ingredients should only be aggregated for the IDs that match any of the recipe IDs present in the Recipe list, which is contained in the recipes.json file. All the non-matching IDs can be ignored entirely from the response._
+Envías IDs de recetas → Recibes todos los ingredientes agregados en una sola lista.
 
-Each Recipe object has a list of ingredients stored in the ingredients property of the object, as can be seen here:
-```json
-{
-    "id" : 1,
-    "name": "Pot Roast",
-    "ingredients": [
-        {
-            "quantity": "1",
-            "name": " beef roast",
-            "type": "Meat"
-        },
-        {
-            "quantity": "1 package",
-            "name": "brown gravy mix",
-            "type": "Baking"
-        }
-    ]
-}
-```
-     
-### Routes
-- `/recipes/shopping-list?ids` - The route to fetch all the aggregated ingredients for the matching recipes. The query parameter ids is mandatory, and the server should send a status code 400 if the query parameter ids is blank or not present. If none of the IDs passed match with the IDs present in the data-store, the server should send a status code 404 with `NOT_FOUND` in the body of the response.  
+**Ejemplo:** Si quieres cocinar "Pot Roast" (ID: 1) y "Pizza" (ID: 4), la API te devuelve todos los ingredientes necesarios para ambas recetas.
 
-### Examples
-- `/recipes/shopping-list`
-```text
-Response
+## 🎓 Conceptos que enseña
 
-Status Code - 400
-```
+Esta aplicación es ideal para aprender:
 
-- `/recipes/shopping-list?ids=asdasd`
-```text
-Response
+### **Backend & APIs**
+- ✅ **API REST** - Diseño de endpoints y manejo de respuestas
+- ✅ **Express.js** - Framework web de Node.js
+- ✅ **Middleware** - Logger (Morgan), parsers, archivos estáticos
+- ✅ **Routing** - Organización modular de rutas
 
-Status Code - 404
-Body - NOT_FOUND
+### **Manejo de datos**
+- ✅ **Query parameters** - Procesamiento de parámetros URL (`?ids=1,2,3`)
+- ✅ **JSON** - Lectura y manipulación de datos
+- ✅ **Array methods** - `reduce()`, `find()`, `split()`
+
+### **Buenas prácticas**
+- ✅ **Códigos HTTP** - 200 (éxito), 400 (bad request), 404 (not found)
+- ✅ **Validación de entrada** - Verificación de parámetros requeridos
+- ✅ **Testing** - Pruebas automatizadas con Mocha y Chai
+- ✅ **Modularización** - Separación de responsabilidades
+
+## 🚀 Uso rápido
+
+```bash
+# Instalar e iniciar
+npm install
+npm start
+
+# Probar
+curl http://localhost:3000/recipes/shopping-list?ids=1,3,5
 ```
 
-- `/recipes/shopping-list?ids=3`
-```json
-[
-  {
-    "quantity":"1 quart",
-    "name":"beef broth",
-    "type":"Misc"
-  },
-  {
-    "quantity":"1 cup",
-    "name":"dried green lentils",
-    "type":"Misc"
+## 📡 API Endpoint principal
+
+**GET** `/recipes/shopping-list?ids=<recipe_ids>`
+
+### Ejemplos
+
+```bash
+# ✅ Una receta
+GET /recipes/shopping-list?ids=3
+# Retorna: Array de ingredientes
+
+# ✅ Múltiples recetas
+GET /recipes/shopping-list?ids=1,4,7
+# Retorna: Array con todos los ingredientes agregados
+
+# ❌ Sin parámetro
+GET /recipes/shopping-list
+# Retorna: 400 Bad Request
+
+# ❌ IDs inválidos
+GET /recipes/shopping-list?ids=999
+# Retorna: 404 NOT_FOUND
+```
+
+## 🔍 Cómo funciona (código clave)
+
+```javascript
+// routes/recipes.js
+router.get("/shopping-list", function (req, res) {
+  // 1. Obtener IDs de la query
+  ingredientIds = req.query.ids;
+
+  // 2. Validar parámetro requerido
+  if (!ingredientIds) {
+    return res.status(400).json({ error: "No ingredient IDs provided" });
   }
-]
+
+  // 3. Agregar ingredientes usando reduce()
+  const ingredients = ingredientIds.split(",").reduce((_ingredients, id) => {
+    const recipe = recipes.find((r) => r.id === parseInt(id));
+    if (recipe) {
+      return [..._ingredients, ...recipe.ingredients];
+    }
+    return _ingredients;
+  }, []);
+
+  // 4. Verificar resultados
+  if (ingredients.length === 0) {
+    return res.status(404).send("NOT_FOUND");
+  }
+
+  res.send(ingredients);
+});
 ```
 
-### Project Specifications
+## 📊 Datos de ejemplo
 
-**Read-Only Paths**
-- test
-- bin
-- recipes.json
+La app incluye 9 recetas (IDs: 1-9):
+- Pot Roast, Roasted Asparagus, Curried Lentils, Big Night Pizza, etc.
 
-**Commands**
-- run: `npm start`
-- install: `npm install`
-- test: `npm test`
+Cada receta tiene ingredientes con:
+- `quantity` - Cantidad (ej: "1 cup")
+- `name` - Nombre del ingrediente
+- `type` - Categoría (Meat, Produce, Dairy, Baking, etc.)
+
+## 🧪 Testing
+
+```bash
+npm test
+```
+
+Incluye pruebas automatizadas que verifican:
+- Validación de parámetros
+- Manejo de errores
+- Respuestas correctas
+
+---
+
+**💡 Perfecto para:** Aprender desarrollo backend, APIs REST, y JavaScript moderno
